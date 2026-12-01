@@ -182,6 +182,7 @@ def export_html(result: ScanResult, path: Path) -> Path:
 main{{max-width:1180px;margin:auto;padding:32px}}header{{padding:24px 0}}h1{{font-size:34px;margin:0 0 8px}}
 .stats{{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin:20px 0}}
 .stat,section,.table-wrap{{background:var(--card);border-radius:16px;padding:18px;box-shadow:0 5px 20px #0001}}
+@media print{{.stat,section,.table-wrap{{box-shadow:none}}}}
 .stat b{{font-size:28px;display:block}}.stat span,.muted{{color:var(--muted)}}
 input{{width:100%;padding:12px;border:1px solid #8e8e9355;border-radius:10px;background:var(--card);color:var(--text)}}
 .table-wrap{{overflow:auto;margin-top:12px}}table{{width:100%;border-collapse:collapse}}th,td{{padding:12px;text-align:left;border-bottom:1px solid #8e8e9333;white-space:nowrap}}
@@ -251,7 +252,9 @@ def export_reports(result: ScanResult, formats: list[str], output_dir: str) -> l
                 pdf_path = directory / f"scan-{stamp}.pdf"
                 HTML(filename=str(html_path)).write_pdf(str(pdf_path))
                 written.append(pdf_path)
-            except ImportError:
+            except (ImportError, OSError):
+                # OSError: WeasyPrint is installed but its native Pango/GTK
+                # libraries are missing (common on Windows).
                 if html_path not in written:
                     written.append(html_path)
     return written

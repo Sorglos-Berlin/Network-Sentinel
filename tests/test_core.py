@@ -371,6 +371,19 @@ class ReporterTests(unittest.TestCase):
             self.assertIn("&lt;router&gt;", text)
             self.assertNotIn("<router>", text)
 
+    def test_pdf_falls_back_to_html_when_native_libraries_missing(self):
+        broken = MagicMock()
+        broken.HTML.side_effect = OSError("cannot load library 'libgobject-2.0-0'")
+        with tempfile.TemporaryDirectory() as directory, \
+                patch.dict("sys.modules", {"weasyprint": broken}):
+            written = export_reports(self.result, ["pdf"], directory)
+            self.assertEqual([path.suffix for path in written], [".html"])
+
+    def test_html_disables_shadows_for_print(self):
+        with tempfile.TemporaryDirectory() as directory:
+            text = export_html(self.result, Path(directory) / "x.html").read_text(encoding="utf-8")
+            self.assertIn("@media print{.stat,section,.table-wrap{box-shadow:none}}", text)
+
     def test_purge_only_known_reports(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
